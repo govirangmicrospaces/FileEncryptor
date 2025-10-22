@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple File Encryptor - Secure Client-Side Encryption</title>
+    <style>
+        /* ========== CSS Variables ========== */
+        :root {
+            --primary-color: #4a90e2;
+            --primary-hover: #357abd;
+            --success-color: #28a745;
+            --error-color: #dc3545;
+            --warning-color: #ffc107;
+            --bg-color: #ffffff;
+            --surface-color: #f8f9fa;
+            --text-color: #212529;
+            --border-color: #dee2e6;
+            --shadow: 0 2px 8px rgba(0,0,0,0.1);
+            --shadow-hover: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        [data-theme="dark"] {
+            --primary-color: #5fa3e8;
+            --primary-hover: #7eb5ed;
+            --success-color: #2ecc71;
+            --error-color: #e74c3c;
+            --warning-color: #f39c12;
+            --bg-color: #1a1a1a;
+            --surface-color: #2d2d2d;
+            --text-color: #e0e0e0;
+            --border-color: #404040;
+            --shadow: 0 2px 8px rgba(0,0,0,0.3);
+            --shadow-hover: 0 4px 12px rgba(0,0,0,0.4);
+        }
+
+        /* ========== Base Styles ========== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* ========== Header ========== */
+        .header {
+            position: sticky;
+            top: 0;
+            background-color: var(--surface-color);
+            padding: 1rem 2rem;
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .theme-toggle {
+            background: none;
+            border: 2px solid var(--border-color);
+            border-radius: 50px;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            color: var(--text-color);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .theme-toggle:hover {
+            border-color: var(--primary-color);
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        /* ========== Main Container ========== */
+        .container {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 2rem;
+            padding: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* ========== Settings Panel ========== */
+        .settings-panel {
+            position: sticky;
+            top: 100px;
+            height: fit-content;
+            background-color: var(--surface-color);
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+        }
+
+        .settings-panel h2 {
+            font-size: 1.25rem;
+            margin-bottom: 1.5rem;
+            color: var(--primary-color);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .form-group input[type="password"],
+        .form-group input[type="file"] {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-size: 0.95rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input[type="password"]:focus,
+        .form-group input[type="file"]:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 0.875rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 0.75rem;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background-color: var(--primary-hover);
+            box-shadow: var(--shadow-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background-color: var(--success-color);
+            color: white;
+        }
+
+        .btn-success:hover:not(:disabled) {
+            opacity: 0.9;
+            box-shadow: var(--shadow-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* ========== Content Area ========== */
+        .content-area {
+            background-color: var(--surface-color);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+        }
+
+        .content-area h2 {
+            font-size: 1.25rem;
+            margin-bottom: 1rem;
+            color: var(--primary-color);
+        }
+
+        .info-card {
+            background-color: var(--bg-color);
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .info-card h3 {
+            font-size: 1.1rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .info-card p {
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .info-card ul {
+            margin-left: 1.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .info-card li {
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .status-section {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background-color: var(--bg-color);
+            border-radius: 8px;
+            min-height: 100px;
+        }
+
+        .status-item {
+            padding: 0.75rem;
+            border-radius: 6px;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .status-item.success {
+            background-color: rgba(40, 167, 69, 0.1);
+            border: 1px solid var(--success-color);
+        }
+
+        .status-item.error {
+            background-color: rgba(220, 53, 69, 0.1);
+            border: 1px solid var(--error-color);
+        }
+
+        .status-item.info {
+            background-color: rgba(74, 144, 226, 0.1);
+            border: 1px solid var(--primary-color);
+        }
+
+        /* ========== Toast Notifications ========== */
+        .toast-container {
+            position: fixed;
+            top: 100px;
+            right: 20px;
+            z-index: 1000;
+        }
+
+        .toast {
+            background-color: var(--surface-color);
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+            box-shadow: var(--shadow-hover);
+            border-left: 4px solid var(--primary-color);
+            min-width: 300px;
+            animation: slideIn 0.3s ease;
+        }
+
+        .toast.success {
+            border-left-color: var(--success-color);
+        }
+
+        .toast.error {
+            border-left-color: var(--error-color);
+        }
+
+        .toast.warning {
+            border-left-color: var(--warning-color);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+        }
+
+        .toast.removing {
+            animation: slideOut 0.3s ease;
+        }
+
+        /* ========== Security Indicator ========== */
+        .security-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem;
+            background-color: var(--bg-color);
+            border-radius: 6px;
+            margin-bottom: 1rem;
+            font-size: 0.85rem;
+        }
+
+        .security-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--success-color);
+        }
+
+        /* ========== Responsive Design ========== */
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .settings-panel {
+                position: relative;
+                top: 0;
+            }
+
+            .header {
+                padding: 1rem;
+            }
+
+            .header h1 {
+                font-size: 1.2rem;
+            }
+
+            .toast-container {
+                right: 10px;
+                left: 10px;
+            }
+
+            .toast {
+                min-width: auto;
+            }
+        }
+
+        /* ========== Loading Spinner ========== */
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body data-theme="light">
+    <!-- Header -->
+    <header class="header">
+        <h1>🔐 Simple File Encryptor</h1>
+        <button class="theme-toggle" id="themeToggle">
+            <span id="themeIcon">🌙</span>
+            <span id="themeText">Dark Mode</span>
+        </button>
+    </header>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Settings Panel -->
+        <aside class="settings-panel">
+            <h2>Encryption Controls</h2>
+            
+            <div class="security-indicator">
+                <span class="security-dot"></span>
+                <span>All operations run locally in your browser</span>
+            </div>
+
+            <div class="form-group">
+                <label for="fileInput">Select File</label>
+                <input type="file" id="fileInput" accept="*/*">
+            </div>
+
+            <div class="form-group">
+                <label for="passwordInput">Password</label>
+                <input type="password" id="passwordInput" placeholder="Enter a strong password">
+            </div>
+
+            <button class="btn btn-primary" id="encryptBtn" disabled>
+                <span id="encryptBtnText">🔒 Encrypt File</span>
+            </button>
+
+            <button class="btn btn-success" id="decryptBtn" disabled>
+                <span id="decryptBtnText">🔓 Decrypt File</span>
+            </button>
+
+            <div class="form-group" style="margin-top: 2rem;">
+                <label style="font-size: 0.85rem; color: var(--text-color); opacity: 0.7;">
+                    💡 Tip: Use a strong password with at least 12 characters including uppercase, lowercase, numbers, and symbols.
+                </label>
+            </div>
+        </aside>
+
+        <!-- Content Area -->
+        <main class="content-area">
+            <h2>How It Works</h2>
+            
+            <div class="info-card">
+                <h3>🔐 Encryption Process</h3>
+                <p>When you encrypt a file, the following steps occur:</p>
+                <ul>
+                    <li>Your password is converted to a strong encryption key using PBKDF2 with 100,000 iterations</li>
+                    <li>A random salt (16 bytes) is generated for key derivation</li>
+                    <li>A random initialization vector (12 bytes) is created for AES-GCM</li>
+                    <li>Your file is encrypted using AES-GCM 256-bit encryption</li>
+                    <li>The salt, IV, and encrypted data are combined into a single file</li>
+                </ul>
+            </div>
+
+            <div class="info-card">
+                <h3>🔓 Decryption Process</h3>
+                <p>To decrypt a file:</p>
+                <ul>
+                    <li>Select the encrypted file (with .enc extension)</li>
+                    <li>Enter the same password used for encryption</li>
+                    <li>The app extracts the salt and IV from the file</li>
+                    <li>Your password is converted back to the encryption key using the stored salt</li>
+                    <li>The file is decrypted and downloaded with its original name</li>
+                </ul>
+            </div>
+
+            <div class="info-card">
+                <h3>🛡️ Security Features</h3>
+                <ul>
+                    <li><strong>AES-GCM 256-bit:</strong> Industry-standard authenticated encryption</li>
+                    <li><strong>PBKDF2:</strong> Password-based key derivation with 100,000 iterations</li>
+                    <li><strong>Random Salt:</strong> Unique salt for each encryption prevents rainbow table attacks</li>
+                    <li><strong>Client-Side Only:</strong> All operations happen in your browser - no data is sent to any server</li>
+                    <li><strong>Stateless:</strong> No data is stored or logged anywhere</li>
+                </ul>
+            </div>
+
+            <div class="status-section">
+                <h3>Status</h3>
+                <div id="statusMessages">
+                    <div class="status-item info">
+                        <span>ℹ️</span>
+                        <span>Ready to encrypt or decrypt files. Select a file and enter a password to begin.</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // ========== Global State ==========
+        let selectedFile = null;
+        let isProcessing = false;
+
+        // ========== Constants ==========
+        const PBKDF2_ITERATIONS = 100000;
+        const SALT_LENGTH = 16;
+        const IV_LENGTH = 12;
+        const KEY_LENGTH = 256;
+
+        // ========== DOM Elements ==========
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        const themeText = document.getElementById('themeText');
+        const fileInput = document.getElementById('fileInput');
+        const passwordInput = document.getElementById('passwordInput');
+        const encryptBtn = document.getElementById('encryptBtn');
+        const decryptBtn = document.getElementById('decryptBtn');
+        const encryptBtnText = document.getElementById('encryptBtnText');
+        const decryptBtnText = document.getElementById('decryptBtnText');
+        const statusMessages = document.getElementById('statusMessages');
+        const toastContainer = document.getElementById('toastContainer');
+
+        // ========== Initialization ==========
+        function init() {
+            loadThemePreference();
+            setupEventListeners();
+            addStatusMessage('info', 'Application initialized successfully');
+        }
+
+        // ========== Theme Management ==========
+        function loadThemePreference() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            setTheme(savedTheme);
+        }
+
+        function setTheme(theme) {
+            document.body.setAttribute('data-theme', theme);
+            localStorage.setItem('theme', theme);
+            
+            if (theme === 'dark') {
+                themeIcon.textContent = '☀️';
+                themeText.textContent = 'Light Mode';
+            } else {
+                themeIcon.textContent = '🌙';
+                themeText.textContent = 'Dark Mode';
+            }
+        }
+
+        function toggleTheme() {
+            const currentTheme = document.body.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            setTheme(newTheme);
+            showToast('Theme changed to ' + newTheme + ' mode', 'success');
+        }
+
+        // ========== Event Listeners ==========
+        function setupEventListeners() {
+            themeToggle.addEventListener('click', toggleTheme);
+            fileInput.addEventListener('change', handleFileSelect);
+            passwordInput.addEventListener('input', updateButtonStates);
+            encryptBtn.addEventListener('click', handleEncrypt);
+            decryptBtn.addEventListener('click', handleDecrypt);
+        }
+
+        // ========== File Handling ==========
+        function handleFileSelect(event) {
+            selectedFile = event.target.files[0];
+            
+            if (selectedFile) {
+                addStatusMessage('success', `File selected: ${selectedFile.name} (${formatFileSize(selectedFile.size)})`);
+                updateButtonStates();
+            }
+        }
+
+        function updateButtonStates() {
+            const hasFile = selectedFile !== null;
+            const hasPassword = passwordInput.value.length > 0;
+            const canProceed = hasFile && hasPassword && !isProcessing;
+            
+            encryptBtn.disabled = !canProceed;
+            decryptBtn.disabled = !canProceed;
+        }
+
+        // ========== Cryptographic Functions ==========
+        async function deriveKey(password, salt) {
+            // Import password as key material
+            const encoder = new TextEncoder();
+            const keyMaterial = await crypto.subtle.importKey(
+                'raw',
+                encoder.encode(password),
+                'PBKDF2',
+                false,
+                ['deriveBits', 'deriveKey']
+            );
+
+            // Derive AES-GCM key using PBKDF2
+            return await crypto.subtle.deriveKey(
+                {
+                    name: 'PBKDF2',
+                    salt: salt,
+                    iterations: PBKDF2_ITERATIONS,
+                    hash: 'SHA-256'
+                },
+                keyMaterial,
+                {
+                    name: 'AES-GCM',
+                    length: KEY_LENGTH
+                },
+                false,
+                ['encrypt', 'decrypt']
+            );
+        }
+
+        async function encryptFile(fileData, password) {
+            try {
+                // Generate random salt and IV
+                const salt = crypto.getRandomValues(new Uint8Array(SALT_LENGTH));
+                const iv = crypto.getRandomValues(new Uint8Array(IV_LENGTH));
+
+                // Derive encryption key from password
+                const key = await deriveKey(password, salt);
+
+                // Encrypt the file data
+                const encryptedData = await crypto.subtle.encrypt(
+                    {
+                        name: 'AES-GCM',
+                        iv: iv
+                    },
+                    key,
+                    fileData
+                );
+
+                // Combine salt, IV, and encrypted data
+                const result = new Uint8Array(salt.length + iv.length + encryptedData.byteLength);
+                result.set(salt, 0);
+                result.set(iv, salt.length);
+                result.set(new Uint8Array(encryptedData), salt.length + iv.length);
+
+                return result;
+            } catch (error) {
+                throw new Error('Encryption failed: ' + error.message);
+            }
+        }
+
+        async function decryptFile(encryptedData, password) {
+            try {
+                // Extract salt, IV, and encrypted data
+                const data = new Uint8Array(encryptedData);
+                const salt = data.slice(0, SALT_LENGTH);
+                const iv = data.slice(SALT_LENGTH, SALT_LENGTH + IV_LENGTH);
+                const ciphertext = data.slice(SALT_LENGTH + IV_LENGTH);
+
+                // Derive decryption key from password
+                const key = await deriveKey(password, salt);
+
+                // Decrypt the data
+                const decryptedData = await crypto.subtle.decrypt(
+                    {
+                        name: 'AES-GCM',
+                        iv: iv
+                    },
+                    key,
+                    ciphertext
+                );
+
+                return decryptedData;
+            } catch (error) {
+                throw new Error('Decryption failed: Invalid password or corrupted file');
+            }
+        }
+
+        // ========== Encryption Handler ==========
+        async function handleEncrypt() {
+            if (!selectedFile || !passwordInput.value) {
+                showToast('Please select a file and enter a password', 'error');
+                return;
+            }
+
+            if (passwordInput.value.length < 8) {
+                showToast('Password should be at least 8 characters long', 'warning');
+                return;
+            }
+
+            isProcessing = true;
+            updateButtonStates();
+            encryptBtnText.innerHTML = '<span class="spinner"></span> Encrypting...';
+            addStatusMessage('info', 'Starting encryption process...');
+
+            try {
+                // Read file as ArrayBuffer
+                const fileData = await readFileAsArrayBuffer(selectedFile);
+                addStatusMessage('info', 'File loaded. Encrypting with AES-GCM...');
+
+                // Encrypt the file
+                const encryptedData = await encryptFile(fileData, passwordInput.value);
+                addStatusMessage('success', 'File encrypted successfully');
+
+                // Download encrypted file
+                const encryptedFileName = selectedFile.name + '.enc';
+                downloadFile(encryptedData, encryptedFileName);
+                
+                showToast('File encrypted and downloaded successfully', 'success');
+                addStatusMessage('success', `Downloaded: ${encryptedFileName}`);
+                
+                // Reset
+                resetForm();
+            } catch (error) {
+                showToast(error.message, 'error');
+                addStatusMessage('error', error.message);
+            } finally {
+                isProcessing = false;
+                encryptBtnText.textContent = '🔒 Encrypt File';
+                updateButtonStates();
+            }
+        }
+
+        // ========== Decryption Handler ==========
+        async function handleDecrypt() {
+            if (!selectedFile || !passwordInput.value) {
+                showToast('Please select an encrypted file and enter the password', 'error');
+                return;
+            }
+
+            if (!selectedFile.name.endsWith('.enc')) {
+                showToast('Please select a valid encrypted file (.enc)', 'warning');
+                return;
+            }
+
+            isProcessing = true;
+            updateButtonStates();
+            decryptBtnText.innerHTML = '<span class="spinner"></span> Decrypting...';
+            addStatusMessage('info', 'Starting decryption process...');
+
+            try {
+                // Read encrypted file
+                const encryptedData = await readFileAsArrayBuffer(selectedFile);
+                addStatusMessage('info', 'Encrypted file loaded. Decrypting...');
+
+                // Decrypt the file
+                const decryptedData = await decryptFile(encryptedData, passwordInput.value);
+                addStatusMessage('success', 'File decrypted successfully');
+
+                // Download decrypted file (remove .enc extension)
+                const decryptedFileName = selectedFile.name.slice(0, -4);
+                downloadFile(new Uint8Array(decryptedData), decryptedFileName);
+                
+                showToast('File decrypted and downloaded successfully', 'success');
+                addStatusMessage('success', `Downloaded: ${decryptedFileName}`);
+                
+                // Reset
+                resetForm();
+            } catch (error) {
+                showToast(error.message, 'error');
+                addStatusMessage('error', error.message);
+            } finally {
+                isProcessing = false;
+                decryptBtnText.textContent = '🔓 Decrypt File';
+                updateButtonStates();
+            }
+        }
+
+        // ========== Utility Functions ==========
+        function readFileAsArrayBuffer(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.onerror = (e) => reject(new Error('Failed to read file'));
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        function downloadFile(data, filename) {
+            const blob = new Blob([data], { type: 'application/octet-stream' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        function resetForm() {
+            selectedFile = null;
+            fileInput.value = '';
+            passwordInput.value = '';
+            updateButtonStates();
+        }
+
+        // ========== Toast Notifications ==========
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            
+            const icon = type === 'success' ? '✓' : type === 'error' ? '✕' : type === 'warning' ? '⚠' : 'ℹ';
+            toast.innerHTML = `<strong>${icon}</strong> ${message}`;
+            
+            toastContainer.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('removing');
+                setTimeout(() => {
+                    toastContainer.removeChild(toast);
+                }, 300);
+            }, 4000);
+        }
+
+        // ========== Status Messages ==========
+        function addStatusMessage(type, message) {
+            const statusItem = document.createElement('div');
+            statusItem.className = `status-item ${type}`;
+            
+            const icon = type === 'success' ? '✓' : type === 'error' ? '✕' : 'ℹ';
+            const timestamp = new Date().toLocaleTimeString();
+            
+            statusItem.innerHTML = `
+                <span>${icon}</span>
+                <span><strong>${timestamp}</strong> - ${message}</span>
+            `;
+            
+            statusMessages.appendChild(statusItem);
+            
+            // Keep only last 5 messages
+            while (statusMessages.children.length > 5) {
+                statusMessages.removeChild(statusMessages.firstChild);
+            }
+        }
+
+        // ========== Start Application ==========
+        init();
+    </script>
+</body>
+</html>
